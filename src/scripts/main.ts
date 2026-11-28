@@ -1,16 +1,19 @@
 import * as THREE from 'three';
+import { OrbitControls } from 'three/examples/jsm/Addons.js';
 
 document.body.style.margin = '0';
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
-camera.position.set( 17, 90, 25 );
 camera.lookAt( 0, 0, 0 );
 
-const renderer = new THREE.WebGLRenderer();
+const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.setAnimationLoop( animate );
 document.body.appendChild(renderer.domElement);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+camera.position.set(0, 185, 375);
 
 const gridSize = 121;   // tiles per side, make sure it big enough
 const tileSize = 4;    // width of one square tile
@@ -49,7 +52,8 @@ for ( let row = 0; row < gridSize; row ++ ) {
 }
 
 function animate(time: number) {
-    
+    controls.update();
+    // console.log(camera.position);
     renderer.render(scene, camera);
 }
 renderer.setAnimationLoop(animate);
