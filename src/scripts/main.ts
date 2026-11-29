@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { PALETTE } from './colours';
 import { createDayNight } from './dayNight';
+import { createBuildings } from './buildings';
 
 document.body.style.margin = '0';
 
@@ -23,7 +24,6 @@ const dayNightCycle = 60; // 120 seconds for a complete day/night cycle
 const gridSize = 121;   // tiles per side, make sure it big enough
 const tileSize = 4;    // width of one square tile
 const roadEvery = 15;   // a road every 15 tiles
-const roadWidth = 3; 
 
 const tileGeometry = new THREE.PlaneGeometry(tileSize, tileSize);
 const roadMaterial = new THREE.MeshStandardMaterial({
@@ -60,6 +60,17 @@ for (let row = 0; row < gridSize; row++) {
 	}
 
 }
+
+// As three.js only draws the front side of the surface, so adding another plane for the downside
+const groundSize = gridSize * tileSize;
+const undersideMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.GRASS });
+const underside = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), undersideMaterial);
+underside.rotation.x = Math.PI / 2; 
+underside.position.y = -0.1;        
+scene.add(underside);
+
+// Create 4 buildings for every block
+createBuildings(scene, gridSize, tileSize, roadEvery, offset);
 
 function animate(time: number) {
     controls.update();

@@ -13,4 +13,12 @@ export const PALETTE = {
     "GRASS": 0x2f4d3d,
     "YELLOW": 0xffef00,
     "HOT_PINK": 0xff46a2,
+
+    // Colors for the buildings
+    "TOWER":      0x2f6f8f,
+    "LOW":        0xa0453a,
+    "ROUND":      0x4a8a6a,
+    "SPIRE":      0x4b4f8a,
+    "SPIRE_ROOF": 0x2a2d4a,
+    "ROOFTOP":    0x777777,
 }
