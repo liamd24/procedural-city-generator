@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { PALETTE } from './colours';
 import { createDayNight } from './dayNight';
-import { createBuildings } from './buildings';
+import { createBuildings, setWindowNight } from './buildings';
 
 document.body.style.margin = '0';
 
@@ -19,7 +19,7 @@ const controls = new OrbitControls(camera, renderer.domElement);
 camera.position.set(0, 185, 375);
 
 const updateDayNight = createDayNight(scene);
-const dayNightCycle = 60; // 120 seconds for a complete day/night cycle
+const dayNightCycle = 5; // 120 seconds for a complete day/night cycle
 
 const gridSize = 121;   // tiles per side, make sure it big enough
 const tileSize = 4;    // width of one square tile
@@ -52,7 +52,7 @@ for (let row = 0; row < gridSize; row++) {
 
 		const tile = new THREE.Mesh(tileGeometry, isRoad ? roadMaterial : blockMaterial);
 
-		tile.rotation.x = - Math.PI / 2; 
+		tile.rotation.x = -Math.PI / 2; 
 		tile.position.x = col * tileSize - offset;
 		tile.position.z = row * tileSize - offset;
 		scene.add(tile);
@@ -66,7 +66,7 @@ const groundSize = gridSize * tileSize;
 const undersideMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.GRASS });
 const underside = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), undersideMaterial);
 underside.rotation.x = Math.PI / 2; 
-underside.position.y = -0.1;        
+underside.position.y = -0.1;
 scene.add(underside);
 
 // Create 4 buildings for every block
@@ -78,6 +78,7 @@ function animate(time: number) {
     // Convert time into 0 <= time <= 1
     const timeOfDay = (time / 1000 / dayNightCycle) % 1;
     const daylight = updateDayNight(timeOfDay);
+    setWindowNight(1.0 - daylight);
 
     renderer.render(scene, camera);
 }
