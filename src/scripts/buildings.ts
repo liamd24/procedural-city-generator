@@ -1,11 +1,35 @@
 import * as THREE from 'three';
-import {PALETTE} from './colours';
+import { PALETTE } from './colours';
+import vertexShader from './shaders/windows.vert?raw';
+import fragmentShader from './shaders/windows.frag?raw';
+
+// Shared so the day/night value updates windows on every building simultaneously
+const nightUniform = { value: 0.0 };
+
+// Set window lighting state
+// 0 is day, 1 is night 
+export function setWindowNight(value: number) {
+    nightUniform.value = value;
+}
+
+// Give each building its own window pattern and keep sharing day/night
+export function createWindowMaterial(
+    colour: number,
+    windowGrid = new THREE.Vector2(7, 16)
+) {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            uWindowGrid: { value: windowGrid },
+            uBuildingColour: { value: new THREE.Color(colour) },
+            uSeed: { value: Math.random() * 1000 },
+            uNight: nightUniform,
+        },
+        vertexShader,
+        fragmentShader,
+    });
+}
 
 // Create materials for the different building types
-const towerMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.TOWER });
-const lowMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.LOW });
-const roundMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.ROUND });
-const spireMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.SPIRE });
 const roofMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.SPIRE_ROOF });
 const rooftopMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.ROOFTOP });
 
@@ -13,19 +37,24 @@ const rooftopMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.ROOFTOP });
 // Tall square tower
 function makeTower(size: number) {
     const height = THREE.MathUtils.randFloat(40, 70);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(size, height, size), towerMaterial);
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(size, height, size),
+        createWindowMaterial(PALETTE.TOWER)
+    );
     body.position.y = height / 2; // a box is centered on its position
 
     const building = new THREE.Group();
     building.add(body);
     return building;
-
 }
 
 // Low, wide building with a small box on the roof
 function makeLowBuilding(size: number) {
     const height = THREE.MathUtils.randFloat(10, 16);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(size, height, size), lowMaterial);
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(size, height, size),
+        createWindowMaterial(PALETTE.LOW, new THREE.Vector2(6, 7))
+    );
     body.position.y = height / 2; 
 
     const rooftop = new THREE.Mesh(new THREE.BoxGeometry(size * 0.3, 3, size * 0.3), rooftopMaterial);
@@ -39,7 +68,10 @@ function makeLowBuilding(size: number) {
 // Round tower
 function makeRoundTower(size: number) {
     const height = THREE.MathUtils.randFloat(30, 50);
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(size / 2, size / 2, height), roundMaterial);
+    const body = new THREE.Mesh(
+        new THREE.CylinderGeometry(size / 2, size / 2, height),
+        createWindowMaterial(PALETTE.ROUND, new THREE.Vector2(16, 16))
+    );
     body.position.y = height / 2;
 
     const building = new THREE.Group();
@@ -50,7 +82,10 @@ function makeRoundTower(size: number) {
 // Building with a pyramid roof
 function makeSpire(size: number) {
     const height = THREE.MathUtils.randFloat(25, 45);
-    const body = new THREE.Mesh(new THREE.BoxGeometry(size, height, size), spireMaterial);
+    const body = new THREE.Mesh(
+        new THREE.BoxGeometry(size, height, size),
+        createWindowMaterial(PALETTE.SPIRE)
+    );
     body.position.y = height / 2;
 
     // A pyramid is a cone with 4 sides
