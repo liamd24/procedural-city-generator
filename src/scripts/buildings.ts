@@ -77,10 +77,10 @@ function makeRandomBuilding(size: number) {
 // Put 4 buildings (2x2) in every block
 export function createBuildings(
     scene: THREE.Scene,
-    gridSize: number,
-    tileSize: number,
-    roadEvery: number,
-    offset: number
+    gridSize: number, // 121
+    tileSize: number, // 4
+    roadEvery: number, // 15
+    offset: number // 240
 ) {
     const blocksPerSide = (gridSize - 1) / roadEvery;  // 120 / 15 = 8 blocks per side
     const grassWidth = (roadEvery - 3) * tileSize;     // block width minus the 3-tile road = 48
@@ -91,6 +91,10 @@ export function createBuildings(
         for (let blockCol = 0; blockCol < blocksPerSide; blockCol++) {
 
             // Middle of this block (halfway between two roads)
+            // First, find the section's first tile ( On the road at the section's edge)
+            // Then, move halfway into the section (middle of the grass) 
+            // Then, convert tiles into three.js unit. Each tiles is 4 units wide
+            // Finally, shifts everything so the city's center at 0
             const blockX = (blockCol * roadEvery + roadEvery / 2) * tileSize - offset;
             const blockZ = (blockRow * roadEvery + roadEvery / 2) * tileSize - offset;
 
