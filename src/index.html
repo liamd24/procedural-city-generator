@@ -3,11 +3,21 @@
 <head>
     <meta charset="utf-8">
     <title>Procedural City Generator</title>
-    <style>
-        body { margin: 0; }
-    </style>
+    <link rel="stylesheet" href="main.css">
 </head>
 <body>
     <script type="module" src="./scripts/main.ts"></script>
+    <aside>
+        <strong>Controls</strong>
+        <label>
+            Time
+            <input id="time-slider" type="range" min="0" max="1" step="0.01" value="0.5">
+        </label>
+        <label>
+            <input type="checkbox" id="auto-cycle" checked>
+            Auto Time
+        </label>
+        <button id="remake">Remake City</button>
+    </aside>
 </body>
 </html>

@@ -1,0 +1,14 @@
+body {
+    margin: 0;
+}
+
+aside {
+    position: fixed;
+    top: 1rem;
+    right: 1rem;
+    z-index: 99;
+    padding: 1rem;
+    background: #ffffff88;
+    display: grid;
+    gap: 0.75rem;
+}

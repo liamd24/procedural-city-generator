@@ -109,14 +109,31 @@ function makeRandomBuilding(size: number) {
     return makeSpire(size);
 }
 
+// Interface the parameters for the function
+interface BuildingOptions {
+    gridSize?: number;
+    tileSize?: number;
+    roadEvery?: number;
+    offset?: number; 
+}
+
+// Set a required default options
+const DEFAULT_OPTIONS: Required<BuildingOptions> = {
+    gridSize: 121,
+    tileSize: 4,
+    roadEvery: 15,
+    offset: 240,
+}
+
 // Put 4 buildings (2x2) in every block
 export function createBuildings(
-    scene: THREE.Scene,
-    gridSize: number, // 121
-    tileSize: number, // 4
-    roadEvery: number, // 15
-    offset: number // 240
+    city: THREE.Group,
+    options: BuildingOptions = {},
 ) {
+    // Deconstruct interface with default options
+    // Having ...options second overwrites any values passed in DEFAULT
+    // values not passed in ...options will be DEFAULT
+    const { gridSize, tileSize, roadEvery, offset } = { ...DEFAULT_OPTIONS, ...options }
     const blocksPerSide = (gridSize - 1) / roadEvery;  // 120 / 15 = 8 blocks per side
     const grassWidth = (roadEvery - 3) * tileSize;     // block width minus the 3-tile road = 48
     const lotSize = grassWidth / 2;                    // split the grass into 2 x 2 lots = 24
@@ -124,7 +141,6 @@ export function createBuildings(
 
     for (let blockRow = 0; blockRow < blocksPerSide; blockRow++) {
         for (let blockCol = 0; blockCol < blocksPerSide; blockCol++) {
-
             // Middle of this block (halfway between two roads)
             // First, find the section's first tile ( On the road at the section's edge)
             // Then, move halfway into the section (middle of the grass) 
@@ -137,14 +153,87 @@ export function createBuildings(
             // left/right (-1 or +1) and front/back (-1 or +1)
             for (const sideX of [-1, 1]) {
                 for (const sideZ of [-1, 1]) {
-
                     const building = makeRandomBuilding(buildingSize);
                     building.position.x = blockX + sideX * lotSize / 2;
                     building.position.z = blockZ + sideZ * lotSize / 2;
-                    scene.add(building);
-
+                    city.add(building);
                 }
             }
         }
     }
+}
+
+function buildCity(
+    options: BuildingOptions = {}
+) {
+    const { gridSize, tileSize, roadEvery, offset } = { ...DEFAULT_OPTIONS, ...options }
+    const city = new THREE.Group();
+    const half = 1;       // tiles on each side of the road's center line
+    const tileGeometry = new THREE.PlaneGeometry(tileSize, tileSize);
+    const roadMaterial = new THREE.MeshStandardMaterial({
+        color: PALETTE.ROAD,
+        roughness: 1,
+    });
+    const blockMaterial = new THREE.MeshStandardMaterial({
+        color: PALETTE.GRASS,
+        roughness: 1,
+    });
+
+    // This loop runs once for every tiles in the grid. 
+    // For each tile, we check if it is a road or a block, and create a mesh with the appropriate material.
+    for (let row = 0; row < gridSize; row++) {
+        for (let col = 0; col < gridSize; col++) {
+    
+            // As the city repeats every 15 tiles, so r (c) will tell where this row (column) sits in that 15-tile block
+            const r = row % roadEvery; 
+            const c = col % roadEvery;
+    
+            //
+            const isRoad =
+                r <= half ||
+                r >= roadEvery - half ||
+                c <= half ||
+                c >= roadEvery - half;
+    
+            const tile = new THREE.Mesh(
+                tileGeometry,
+                isRoad ? roadMaterial : blockMaterial
+            );
+    
+            tile.rotation.x = -Math.PI / 2; 
+            tile.position.x = col * tileSize - offset;
+            tile.position.z = row * tileSize - offset;
+            city.add(tile);
+        }
+    }
+
+    // As three.js only draws the front side of the surface, so adding another plane for the downside
+    const groundSize = gridSize * tileSize;
+    const undersideMaterial = new THREE.MeshPhongMaterial({ color: PALETTE.GRASS });
+    const underside = new THREE.Mesh(new THREE.PlaneGeometry(groundSize, groundSize), undersideMaterial);
+    underside.rotation.x = Math.PI / 2; 
+    underside.position.y = -0.1;
+    city.add(underside);
+
+    createBuildings(
+        city, {
+        gridSize,
+        tileSize,
+        roadEvery,
+        offset
+    });
+    return city;
+}
+
+export function newCity(
+    scene: THREE.Scene,
+    options: BuildingOptions = {},
+    currentCity?: THREE.Group,
+) {
+    const newCity = buildCity(options);
+    if (currentCity) {
+        scene.remove(currentCity);
+    }
+    scene.add(newCity);
+    return newCity;
 }
