@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { PALETTE } from './colours';
 import vertexShader from './shaders/windows.vert?raw';
 import fragmentShader from './shaders/windows.frag?raw';
+import { createCars } from './cars';
 
 // Shared so the day/night value updates windows on every building simultaneously
 const nightUniform = { value: 0.0 };
@@ -222,6 +223,7 @@ function buildCity(
         roadEvery,
         offset
     });
+    createCars(city, { gridSize, tileSize, roadEvery, offset });
     return city;
 }
 

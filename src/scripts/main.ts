@@ -3,6 +3,7 @@ import { OrbitControls } from 'three/examples/jsm/Addons.js';
 import { PALETTE } from './colours';
 import { createDayNight } from './dayNight';
 import { newCity, setWindowNight } from './buildings';
+import { updateCars, setCarNight } from './cars';
 
 // Add time controls in a menu
 const timeSlider = document.body.querySelector<HTMLInputElement>('#time-slider');
@@ -58,7 +59,11 @@ remakeBtn.addEventListener('click', () => {
     city = newCity(scene, options, city);
 });
 
+let lastTime = 0;
+
 function animate(time: number) {
+    const nextTime = Math.min((time - lastTime) / 1000, 0.1);
+    lastTime = time;
     controls.update();
     /* console.log(camera.position); */
     // Convert time into 0 <= time <= 1
@@ -67,6 +72,9 @@ function animate(time: number) {
         : manualTime; // or use manual time
     const daylight = updateDayNight(timeOfDay);
     setWindowNight(1.0 - daylight);
+    setCarNight(1.0 - daylight);
+
+    updateCars(nextTime, offset);
 
     renderer.render(scene, camera);
 }
