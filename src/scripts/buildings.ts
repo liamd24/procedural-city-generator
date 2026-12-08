@@ -3,7 +3,7 @@ import { PALETTE } from './colours';
 import vertexShader from './shaders/windows.vert?raw';
 import fragmentShader from './shaders/windows.frag?raw';
 import { createCars } from './cars';
-import { createRoads } from './roads';
+import { createRoadNetwork, createRoads, getRoadWidth, RoadLine } from './roads';
 
 // Shared so the day/night value updates windows on every building simultaneously
 const nightUniform = { value: 0.0 };
@@ -29,6 +29,21 @@ export function createWindowMaterial(
         vertexShader,
         fragmentShader,
     });
+}
+
+function isRoadTile(
+    tileIndex: number,
+    lines: RoadLine[],
+    roadEvery: number,
+    tileSize: number
+) {
+    // Find closest street to this tile
+    const roadIndex = Math.round(tileIndex / roadEvery);
+    // Edge streets aren't drawn as roads
+    if (roadIndex === 0 || roadIndex === lines.length - 1) return false;
+    const line = lines[roadIndex];
+    const distance = Math.abs(tileIndex - roadIndex * roadEvery) * tileSize;
+    return distance <= getRoadWidth(line, tileSize) / 2;
 }
 
 // Create materials for the different building types
@@ -169,8 +184,11 @@ function buildCity(
     options: BuildingOptions = {}
 ) {
     const { gridSize, tileSize, roadEvery, offset } = { ...DEFAULT_OPTIONS, ...options }
+    // The grid must contain a whole number of road intervals
+    const roadCount = (gridSize - 1) / roadEvery; // Guaranteed in main.ts w/ blocksPerSide
+    const network = createRoadNetwork(roadCount);
+    // const half = 1;       // tiles on each side of the road's center line
     const city = new THREE.Group();
-    const half = 1;       // tiles on each side of the road's center line
     const tileGeometry = new THREE.PlaneGeometry(tileSize, tileSize);
     const roadMaterial = new THREE.MeshStandardMaterial({
         color: PALETTE.ROAD,
@@ -192,10 +210,8 @@ function buildCity(
     
             //
             const isRoad =
-                r <= half ||
-                r >= roadEvery - half ||
-                c <= half ||
-                c >= roadEvery - half;
+                isRoadTile(col, network.northSouth, roadEvery, tileSize) ||
+                isRoadTile(row, network.eastWest,   roadEvery, tileSize);
     
             const tile = new THREE.Mesh(
                 tileGeometry,
@@ -225,8 +241,8 @@ function buildCity(
         offset
     });
 
-    createRoads(city, { gridSize, tileSize, roadEvery, offset });
-    createCars(city, { gridSize, tileSize, roadEvery, offset });
+    createRoads(city, { gridSize, tileSize, roadEvery, offset, network });
+    createCars (city, { gridSize, tileSize, roadEvery, offset, network });
     return city;
 }
 

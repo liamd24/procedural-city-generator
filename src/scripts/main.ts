@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/Addons.js';
-import { PALETTE } from './colours';
 import { createDayNight } from './dayNight';
 import { newCity, setWindowNight } from './buildings';
 import { updateCars, setCarNight } from './cars';
@@ -42,9 +41,10 @@ camera.position.set(0, 185, 375);
 const updateDayNight = createDayNight(scene);
 const dayNightCycle = 5; // 120 seconds for a complete day/night cycle
 
-const gridSize = 121;   // tiles per side, make sure it big enough
 const tileSize = 4;    // width of one square tile
 const roadEvery = 15;   // a road every 15 tiles
+const blocksPerSide = 10;
+const gridSize = blocksPerSide * roadEvery + 1;   // tiles per side, make sure it big enough. indexing assumes grid ends on road interval
 const offset = (gridSize - 1) * tileSize / 2; // to center the grid at (0, 0, 0)
 const options = {
     gridSize,

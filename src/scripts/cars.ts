@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { PALETTE } from './colours';
+import { RoadNetwork } from './roads';
 
 interface Car {
     mesh: THREE.Group;
@@ -62,17 +63,19 @@ interface CarOptions {
     tileSize: number;
     roadEvery: number;
     offset: number;
+    network: RoadNetwork;
     carsPerLane?: number;
 }
 
 // Put cars on every road (except the two half-width roads at the city's edge)
 export function createCars(city: THREE.Group, options: CarOptions) {
-    const { gridSize, tileSize, roadEvery, offset, carsPerLane = 5 } = options;
+    const { gridSize, tileSize, roadEvery, offset, network, carsPerLane = 5 } = options;
 
     cars.length = 0; // forget the cars from the old city
 
     const roadsPerSide = (gridSize - 1) / roadEvery;   // 120 / 15 = 8 roads per side
-    const lane = tileSize * 0.6;                       // how far each lane is from the road's centre line
+    // const lane = tileSize * 0.6; // how far each lane is from the road's centre line
+    const laneWidth = tileSize * 0.75;
 
     for (let k = 1; k < roadsPerSide; k++) {
         // Road centre line: the same maths as the tiles, on every 15th tile
@@ -80,23 +83,34 @@ export function createCars(city: THREE.Group, options: CarOptions) {
 
         // Each road has 2 lanes going opposite ways, and roads run along both x and z
         for (const axis of ['x', 'z'] as const) {
-            for (const direction of [1, -1] as const) {
-                for (let i = 0; i < carsPerLane; i++) {
-                    const mesh = makeCar();
-                    const start = THREE.MathUtils.randFloat(-offset, offset);
+            // Match each trafic axis to the road lines running along it
+            const line = axis === 'x' ? network.eastWest[k] : network.northSouth[k];
+            // Main roads carry traffic both ways
+            // side roads follow one way directions
+            const directions = line.type === 'main' ? [1, -1] as const : [line.direction];
+            const lanesPerDirection = line.type === 'main' ? line.lanes / 2 : 1;
 
-                    if (axis === 'x') {
-                        // Drives along x. Keep to the right: +z when going +x.
-                        mesh.position.set(start, 0, roadPos + direction * lane);
-                        mesh.rotation.y = direction === 1 ? 0 : Math.PI;
-                    } else {
-                        // Drives along z. Keep to the right: -x when going +z.
-                        mesh.position.set(roadPos - direction * lane, 0, start);
-                        mesh.rotation.y = direction === 1 ? -Math.PI / 2 : Math.PI / 2;
+            for (const direction of directions) {
+                for (let laneIndex = 0; laneIndex < lanesPerDirection; laneIndex++) {
+                    for (let i = 0; i < carsPerLane; i++) {
+                        const mesh = makeCar();
+                        const start = THREE.MathUtils.randFloat(-offset, offset);
+                        // Separate main roads by direction, keep one way traffic centered
+                        const laneOffset = line.type === 'main' ? (laneIndex + 0.5) * laneWidth : 0;
+
+                        if (axis === 'x') {
+                            // Drives along x. Keep to the right: +z when going +x.
+                            mesh.position.set(start, 0, roadPos + direction * laneOffset);
+                            mesh.rotation.y = direction === 1 ? 0 : Math.PI;
+                        } else {
+                            // Drives along z. Keep to the right: -x when going +z.
+                            mesh.position.set(roadPos - direction * laneOffset, 0, start);
+                            mesh.rotation.y = direction === 1 ? -Math.PI / 2 : Math.PI / 2;
+                        }
+
+                        city.add(mesh);
+                        cars.push({ mesh, axis, direction, speed: THREE.MathUtils.randFloat(15, 30) });
                     }
-
-                    city.add(mesh);
-                    cars.push({ mesh, axis, direction, speed: THREE.MathUtils.randFloat(15, 30) });
                 }
             }
         }
