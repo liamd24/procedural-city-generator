@@ -8,8 +8,9 @@ import { updateCars, setCarNight } from './cars';
 const timeSlider = document.body.querySelector<HTMLInputElement>('#time-slider');
 const autoCycleTime = document.body.querySelector<HTMLInputElement>('#auto-cycle');
 const remakeBtn = document.body.querySelector<HTMLInputElement>('#remake');
+const blocksInput = document.body.querySelector<HTMLInputElement>('#blocks-per-side');
 
-if (!timeSlider || !autoCycleTime || !remakeBtn) {
+if (!timeSlider || !autoCycleTime || !remakeBtn || !blocksInput) {
     throw new Error("No controls");
 }
 
@@ -43,20 +44,24 @@ const dayNightCycle = 5; // 120 seconds for a complete day/night cycle
 
 const tileSize = 4;    // width of one square tile
 const roadEvery = 15;   // a road every 15 tiles
-const blocksPerSide = 10;
-const gridSize = blocksPerSide * roadEvery + 1;   // tiles per side, make sure it big enough. indexing assumes grid ends on road interval
-const offset = (gridSize - 1) * tileSize / 2; // to center the grid at (0, 0, 0)
-const options = {
-    gridSize,
-    tileSize,
-    roadEvery,
-    offset
-};
 
-let city = newCity(scene, options);
+function getCityOptions() {
+    const blocksPerSide = Number(blocksInput!.value);
+    const gridSize = blocksPerSide * roadEvery + 1;   // tiles per side, make sure it big enough. indexing assumes grid ends on road interval
+    const offset = (gridSize - 1) * tileSize / 2; // to center the grid at (0, 0, 0)
+    const options = {
+        gridSize,
+        tileSize,
+        roadEvery,
+        offset
+    };
+    return options;
+}
+
+let city = newCity(scene, getCityOptions());
 
 remakeBtn.addEventListener('click', () => {
-    city = newCity(scene, options, city);
+    city = newCity(scene, getCityOptions(), city);
 });
 
 let lastTime = 0;
@@ -74,7 +79,7 @@ function animate(time: number) {
     setWindowNight(1.0 - daylight);
     setCarNight(1.0 - daylight);
 
-    updateCars(nextTime, offset);
+    updateCars(nextTime, getCityOptions()["offset"]);
 
     renderer.render(scene, camera);
 }
