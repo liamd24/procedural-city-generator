@@ -11,7 +11,7 @@ This project is a procedural city generator. Using Three.js, we create a 3D city
 
 The city is laid out on a rectangular grid with a configurable size. World coordinates are calculated from each tile's grid position and an offset that centers the city around the origin. Roads are randomly assigned as two-way main roads or narrow one-way side roads. Buildings are placed in the blocks between streets, with random selections among a few forms and randomized heights.
 
-![Image 1](./src/public/full_city_day_1.png)
+![City during the day](./src/public/full_city_day_1.png)
 
 The windows on the buildings use custom vertex and fragment shaders. The shader divides a building's UV coordinates into cells and uses a seeded random function to vary which windows are lit. A shared shader uniform lets the scene transition the windows between day and night.
 
@@ -19,8 +19,7 @@ The day and night system maps a normalized time value to an angle around a circu
 
 Cars move along the generated roads. Three.js Orbit Controls allow the viewer to move around the scene. There is a regeneration button to remake the city.
 
-![Image 2](./src/public/full_city_night_2.png)
-
+![City during the night](./src/public/full_city_night_2.png)
 
 ## Team Members' works
 
@@ -28,7 +27,7 @@ Cars move along the generated roads. Three.js Orbit Controls allow the viewer to
 
 ### Summary
 
-My part of this project is including creating tile grid, the buildings, the textured roads, and the moving cars. 
+My part of this project is including creating tile grid, the buildings, the textured roads, and the moving cars.
 
 All four share one coordinate system. A position is counted in tiles, multiplied by the tile size, then shifted by an offset so the city's centre sits at the origin.
 
@@ -115,7 +114,7 @@ for (const sideX of [-1, 1]) {
         building.position.z = blockZ + sideZ * lotSize / 2;
         city.add(building);
     }
-
+}
 ```
 
 For block column 2, this gives (2*15 + 7.5) * 4 - 240 = -90. The grass is (15 tiles - 3 tiles road) * 4 = 48 units wide, so each of the 4 lots is 24 units, and a building takes 70% of its lot to leave a gap like a sidewalk
@@ -142,3 +141,91 @@ alongX.rotation.z = Math.PI / 2;
 alongX.position.set(0, 0.2, roadPos);
 
 ```
+
+### Liam DSouza
+
+My part of the project includes building the window shaders, the day-night cycle, the sun and the moon, and the control menu.
+
+### Window Shaders
+
+The window fragment shader divides each building surface into a grid. It separates each window from its neighbours and randomly selects both the lit windows and their colours.
+
+![Close up of windows at night](./src/public/close_to_windows.png)
+
+Each building uses a custom ShaderMaterial instead of a normal texture. The material gets the building's base colour, a `uWindowGrid` value that determines the number of windows, a random seed for a unique pattern, and a shared `uNight` uniform.
+
+```ts
+export function createWindowMaterial(
+    colour: number,
+    windowGrid = new THREE.Vector2(7, 16)
+) {
+    return new THREE.ShaderMaterial({
+        uniforms: {
+            uWindowGrid: { value: windowGrid },
+            uBuildingColour: { value: new THREE.Color(colour) },
+            uSeed: { value: Math.random() * 1000 },
+            uNight: nightUniform,
+        },
+        vertexShader,
+        fragmentShader,
+    });
+}
+```
+
+The vertex shader passes the surface UV coordinates and normals to the fragment shader. UV coordinates show where each pixel is on the building surface, and the normals let the shader distinguish side surfaces from top surfaces.  
+The fragment shader scales the UB coordinates by `uWindowGrid` to create a grid of cells. It then uses a small margin around each cell to produce the outline and spacing for each window. A seeded random function chooses which windows are lit and randomly assigns each lit window yellow (`#FFC748`), cyan (`#00FFFF`), pink (`#FF429F`), or orange (`#FF7359`) colouring. During the day, the visible windows are gray. As `uNight` approaches `1`, gray windows change to being coloured but only the selected ones remain visible.
+
+```glsl
+float insideWindow =
+    step(margin, cellUV.x) *      
+    step(margin, cellUV.y) *      
+    step(cellUV.x, 1.0 - margin) *
+    step(cellUV.y, 1.0 - margin); 
+
+float lit = step(0.4, random(cellID));
+vec3 shownWindowColour = mix(dayWindowColour, windowColour, uNight);
+float windowVisibility = mix(1.0, lit, uNight);
+
+colour = mix(colour, shownWindowColour, insideWindow * windowVisibility);
+```
+
+### Day and Night
+
+The system converts a value from `0` to `1` into an angle around a circular orbit. It uses that angle to calculate the sun's position and a smooth daylight intensity.
+
+```ts
+const angle = time * Math.PI * 2 - Math.PI / 2;
+const sunHeight = Math.sin(angle);
+
+const daylight = THREE.MathUtils.smoothstep(
+    sunHeight,
+    -0.15,
+    0.2
+);
+
+const sunPosX = Math.cos(angle) * orbitRadius;
+const sunPosY = sunHeight * orbitRadius;
+
+sun.position.set(sunPosX, sunPosY, orbitZ);
+sunObject.position.set(sunPosX, sunPosY, orbitZ);
+moonObject.position.set(-sunPosX, -sunPosY, orbitZ);
+```
+
+The daylight value controls the sky colour and the scene lighting.
+
+```ts
+ambient.intensity = 0.15 + daylight * 1.2;
+sun.intensity = daylight * 2.5;
+
+scene.background = new THREE.Color(PALETTE.NIGHT)
+    .lerp(
+        new THREE.Color(PALETTE.DAY),
+        daylight
+    );
+```
+
+### Controls
+
+I added a slider to manually control the time, a checkbox to put the automatic cycles back, an input for the size of the city, and a button to actually regenerate the city.
+
+![Menu controls](./src/public/menu_controls.png)
