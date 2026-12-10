@@ -224,6 +224,10 @@ scene.background = new THREE.Color(PALETTE.NIGHT)
     );
 ```
 
+### Roads
+
+I updated the road network so that it is randomly generated in both directions. Each interior road has a 30% chance of being a main road, with two or four lanes carrying traffic both ways. Otherwise, it is a one-way side road with traffic direction chosen at random. When there are enough interior roads, the generator ensures that each direction includes both road types. Regenerating the city creates a new road layout.
+
 ### Controls
 
 I added a slider to manually control the time, a checkbox to put the automatic cycles back, an input for the size of the city, and a button to actually regenerate the city.
