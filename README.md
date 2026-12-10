@@ -20,3 +20,125 @@ The day and night system maps a normalized time value to an angle around a circu
 Cars move along the generated roads. Three.js Orbit Controls allow the viewer to move around the scene. There is a regeneration button to remake the city.
 
 ![Image 2](./src/public/full_city_night_2.png)
+
+
+## Team Members' works
+
+### Duy Nguyen
+
+### Summary
+
+My part of this project is including creating tile grid, the buildings, the textured roads, and the moving cars. 
+
+All four share one coordinate system. A position is counted in tiles, multiplied by the tile size, then shifted by an offset so the city's centre sits at the origin.
+
+### The Grid
+
+The ground is 14,641 square tiles, each a 4 × 4 PlaneGeometry coloured as road or grass. A road runs along every 15th row and column and is 3 tiles wide, which leaves a 12 × 12-tile grass block between roads.
+
+#### Road or Grass
+
+The city repeats every 15 tiles, so the remainder row % roadEvery will give a tile’s place inside its 15-tile section (from 0 to 14). Places 0, 1, and 14 are roads and places from 2 to 13 are grass. The same for column.
+
+The picture shows the 15-tile section :
+
+<ul>
+  <li>Road: tiles 0, 1, 14</li>
+  <li>Block (grass): tiles 2-13</li>
+  <li>Lot: 2x2 lots per block</li>
+  <li>Building: 70% of its lot</li>
+</ul>
+
+![15-tile section](./src/public/15-tile%20section.png)
+
+One section seen from above: the road wraps a 12-tile grass block, split into four lots with one building each.
+
+``` ts
+
+const r = row % roadEvery;   // place in the section, 0-14
+const c = col % roadEvery;   //  same with column
+const isRoad = r <= half || r >= roadEvery - half ||
+               c <= half || c >= roadEvery - half;   // half = 1 → a 3-tile road
+
+const tile = new THREE.Mesh(tileGeometry, isRoad ? roadMaterial : blockMaterial);
+tile.rotation.x = -Math.PI / 2;   // make the plane flat  
+
+// -offset: (121-1) * 4 / 2 = 240 which centers the city as column 0 lands at
+// x = -240, column 60 at x = 0, column 120 at 240
+tile.position.x = col * tileSize - offset;
+tile.position.z = row * tileSize - offset;
+
+```
+
+#### Buildings
+
+Every block holds four buildings in a 2 × 2 layout. Each building's type is picked at random from four, and its height is random within its type's range.
+
+| Type          | Built from                                 | Heights (in units) |
+|---------------|--------------------------------------------|--------------------|
+| Tower         | `BoxGeometry`                              | 40–70              |
+| Low Building  | Box, plus a small box on the roof          | 10–16              |
+| Round tower   | `CylinderGeometry`                         | 30–50              |
+| Spire         | Box, plus a 4-sided `ConeGeometry` roof    | 25–45              |
+
+##### Hierarchical modelling
+
+Each building is in THREE.Group, and its body and roof are children of that group. A child’s position is relative to its parent, so the roof is placed on its own body once. Which is the same as the scene-graph idea.
+
+As three.js builds every geometry centered on its own origin, so half of each body would sit below the ground. So lifting the body by half its length will put the base at y = 0.
+
+``` ts
+
+const body = new THREE.Mesh(new THREE.BoxGeometry(size, height, size), spireMaterial);
+body.position.y = height / 2;   // base on the ground
+
+const roof = new THREE.Mesh(new THREE.ConeGeometry(size * Math.SQRT1_2, roofHeight, 4), roofMaterial);
+roof.rotation.y = Math.PI / 4; 
+roof.position.y = height + roofHeight / 2;   // sits on top of the body
+
+const building = new THREE.Group();
+building.add(body, roof);
+
+```
+
+##### Placing buildings in a block
+
+The middle of block (blockCol, blockRow) is halfway between 2 roads. The same as the grids.
+
+``` ts
+const blockX = (blockCol * roadEvery + roadEvery / 2) * tileSize - offset;
+const blockZ = (blockRow * roadEvery + roadEvery / 2) * tileSize - offset;
+for (const sideX of [-1, 1]) {
+    for (const sideZ of [-1, 1]) {
+        const building = makeRandomBuilding(buildingSize);
+        building.position.x = blockX + sideX * lotSize / 2;
+        building.position.z = blockZ + sideZ * lotSize / 2;
+        city.add(building);
+    }
+
+```
+
+For block column 2, this gives (2*15 + 7.5) * 4 - 240 = -90. The grass is (15 tiles - 3 tiles road) * 4 = 48 units wide, so each of the 4 lots is 24 units, and a building takes 70% of its lot to leave a gap like a sidewalk
+
+#### Roads
+
+Each of the 7 inner roads in both directions is one long strip with a two-lane road image repeated along it
+
+A strip covers the whole road: 12 units wide (3 tiles) and 484 long. Its UVs still run 0 to 1, so the image would be stretched 40 times too long. So I set repeat multiplies the v coordinate by 484 / 12 ≈ 40, and RepeatWrapping makes the texture start again after each 1
+
+``` ts
+const roadTexture = new THREE.TextureLoader().load(roadImageUrl);
+roadTexture.colorSpace = THREE.SRGBColorSpace;  
+roadTexture.wrapT = THREE.RepeatWrapping;   // repeat along the road
+roadTexture.repeat.set(1, roadLength / roadWidth);
+
+const alongZ = new THREE.Mesh(geometry, material);
+alongZ.rotation.x = -Math.PI / 2;         
+alongZ.position.set(roadPos, 0.1, 0);
+
+const alongX = new THREE.Mesh(geometry, material);
+alongX.rotation.x = -Math.PI / 2;
+alongX.rotation.z = Math.PI / 2;     
+alongX.position.set(0, 0.2, roadPos);
+
+```
